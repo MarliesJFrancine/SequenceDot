@@ -111,7 +111,7 @@ Values between 0.1 and 100 are accepted.
 
 #### High-resolution output
 
-The default output format is: `dotplot.png`
+The default output format is PNG, saved as `<name1>_vs_<name2>.png`.
 
 Supported output formats are: `.png` `.pdf` `.svg`
 
@@ -137,10 +137,12 @@ By default, self-comparisons are skipped. To include these, use `--include-self`
 
 #### Output file naming
 
-As a default for single comparisons, the file name is based on the two input sequences.
+As a default for single comparisons, the file name is based on the two sequence names, taken from the FASTA headers (the text after `>` up to the first space). Characters that are not safe in file names are replaced with `_`.
+
+For example, comparing sequences with the headers `>human` and `>mouse` gives:
 
 ```text
-sequence1_vs_sequence2.png
+human_vs_mouse.png
 ```
 
 As a default for batch comparisons, a folder `seqdot_results/` is created.
@@ -208,7 +210,7 @@ Default parameters:
 --alphabet = DNA
 --strand = forward
 --point-size = 1
---output = dotplot.png
+--output = <name1>_vs_<name2>.png
 ```
 
 For all available options:

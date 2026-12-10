@@ -13,3 +13,8 @@ def test_reverse_complement_non_palindrome():
     sequence = "AAGC"
 
     assert reverse_complement(sequence) == "GCTT"
+
+
+def test_reverse_complement_rna():
+
+    assert reverse_complement("AACGUN", "RNA") == "NACGUU"

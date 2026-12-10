@@ -1,7 +1,6 @@
 import gzip
 
 from pathlib import Path
-from Bio import SeqIO
 
 from seqdot.utils import clean_sequence
 
@@ -61,6 +60,8 @@ def read_fasta(filename, alphabet="DNA"):
 
     validate_fasta(filename)
 
+    from Bio import SeqIO
+
     with open_fasta(filename) as handle:
         records = list(SeqIO.parse(handle, "fasta"))
 
@@ -86,6 +87,7 @@ def read_fasta(filename, alphabet="DNA"):
         ),
         "length": len(record.seq),
         "index": None,
+        "alphabet": alphabet.upper(),
     }
 
 
@@ -95,6 +97,8 @@ def read_multi_fasta(filename, alphabet="DNA"):
     """
 
     validate_fasta(filename)
+
+    from Bio import SeqIO
 
     with open_fasta(filename) as handle:
         records = list(SeqIO.parse(handle, "fasta"))
@@ -118,6 +122,7 @@ def read_multi_fasta(filename, alphabet="DNA"):
                 ),
                 "length": len(record.seq),
                 "index": None,
+                "alphabet": alphabet.upper(),
             }
         )
 

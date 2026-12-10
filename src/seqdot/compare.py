@@ -1,5 +1,7 @@
-from seqdot.kmer import build_kmer_index, find_kmer_matches, build_kmer_index
-from seqdot.plot import create_dotplot
+import numpy as np
+
+from seqdot.kmer import build_array_index, find_array_matches
+from seqdot.plot import create_dotplot_arrays
 from seqdot.utils import reverse_complement
 
 
@@ -20,20 +22,29 @@ def add_strand(matches, strand):
     ]
 
 
+def ambiguous_character(sequence):
+    """
+    Character marking an unknown residue: X for amino acids, otherwise N.
+    (N is a normal amino acid, asparagine.)
+    """
+
+    return "X" if sequence.get("alphabet", "DNA").upper() == "AA" else "N"
+
+
 def ensure_index(sequence, kmer):
     """
     Build a k-mer index once and reuse it.
     """
 
     if (
-        "kmer_index" not in sequence
-        or sequence["kmer_index"] is None
+        sequence.get("kmer_index") is None
         or sequence.get("kmer_index_k") != kmer
     ):
 
-        sequence["kmer_index"] = build_kmer_index(
+        sequence["kmer_index"] = build_array_index(
             sequence["sequence"],
-            kmer
+            kmer,
+            ambiguous_character(sequence)
         )
 
         sequence["kmer_index_k"] = kmer
@@ -76,64 +87,50 @@ def compare_sequences(
         Number of matching k-mers.
     """
 
-    matches = []
+    ensure_index(
+        seq1,
+        kmer
+    )
+
+    ambiguous = ambiguous_character(seq1)
+
+    empty = np.empty(0, dtype=np.int64)
+    forward = (empty, empty)
+    reverse = (empty, empty)
 
     # Forward comparison
     if strand in ["forward", "both"]:
-        
-        ensure_index(
-            seq1,
-            kmer
-        )
 
-        index = seq1["kmer_index"]
-
-        forward_matches = find_kmer_matches(
+        forward = find_array_matches(
+            seq1["sequence"],
+            seq1["kmer_index"],
             seq2["sequence"],
-            index,
-            kmer
+            kmer,
+            ambiguous
         )
-
-        matches.extend(
-            add_strand(
-                forward_matches,
-                "forward"
-            )
-        )
-
 
     # Reverse-complement comparison
     if strand in ["reverse", "both"]:
 
-        reverse_seq2 = reverse_complement(
-            seq2["sequence"]
-        )
-        
-        ensure_index(
-            seq1,
-            kmer
-        )
-
-        index = seq1["kmer_index"]
-
-        reverse_matches = find_kmer_matches(
-            reverse_seq2,
-            index,
-            kmer
+        x, y = find_array_matches(
+            seq1["sequence"],
+            seq1["kmer_index"],
+            reverse_complement(
+                seq2["sequence"],
+                seq2.get("alphabet", "DNA")
+            ),
+            kmer,
+            ambiguous
         )
 
-        matches.extend(
-            add_strand(
-                reverse_matches,
-                "reverse"
-            )
-        )
-    
-    create_dotplot(
-        matches,
+        # Convert to coordinates on the original second sequence
+        reverse = (x, seq2["length"] - y - kmer)
+
+    create_dotplot_arrays(
+        forward,
+        reverse,
         seq1["length"],
         seq2["length"],
-        kmer,
         strand=strand,
         name1=seq1["name"],
         name2=seq2["name"],
@@ -141,5 +138,4 @@ def compare_sequences(
         point_size=point_size
     )
 
-
-    return len(matches)
+    return len(forward[0]) + len(reverse[0])

@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from tqdm import tqdm
 
-from seqdot.compare import compare_sequences, ensure_index
+from seqdot.compare import compare_sequences
 from seqdot.utils import make_output_filename
 
 
@@ -96,6 +96,26 @@ def compare_pair(
     }
 
 
+# Sequences held by each worker process, set once when it starts.
+_worker_sequences = None
+
+
+def _init_worker(sequences):
+    global _worker_sequences
+    _worker_sequences = sequences
+
+
+def _compare_by_position(i, j, kmer, strand, output_dir, point_size):
+    return compare_pair(
+        _worker_sequences[i],
+        _worker_sequences[j],
+        kmer,
+        strand,
+        output_dir,
+        point_size
+    )
+
+
 def run_all_vs_all(
     sequences,
     kmer,
@@ -115,13 +135,10 @@ def run_all_vs_all(
         sequences,
         include_self
     )
-    
-    for seq in sequences:
 
-        ensure_index(
-            seq,
-            kmer
-        )
+    # Each worker builds an index the first time it needs it and keeps it,
+    # so indexes never have to be copied between processes.
+    position = {id(seq): i for i, seq in enumerate(sequences)}
 
     if not silent:
 
@@ -140,7 +157,9 @@ def run_all_vs_all(
     results = []
 
     with ProcessPoolExecutor(
-        max_workers=threads
+        max_workers=threads,
+        initializer=_init_worker,
+        initargs=(sequences,)
     ) as executor:
     
         future_to_pair = {}
@@ -148,9 +167,9 @@ def run_all_vs_all(
         for seq1, seq2 in pairs:
 
             future = executor.submit(
-                compare_pair,
-                seq1,
-                seq2,
+                _compare_by_position,
+                position[id(seq1)],
+                position[id(seq2)],
                 kmer,
                 strand,
                 output_dir,

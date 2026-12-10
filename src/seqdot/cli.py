@@ -210,7 +210,7 @@ def main(
         )
         
         typer.echo(
-            f"Summary written to {output_dir / 'summary.tsv'}"
+            f"Summary written to {output_dir / 'comparisons.tsv'}"
         )
 
         raise typer.Exit()

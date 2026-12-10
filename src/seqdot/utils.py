@@ -75,29 +75,36 @@ def clean_sequence(sequence, alphabet="DNA", record_name=None):
     return sequence
 
 
-def reverse_complement(sequence):
+def reverse_complement(sequence, alphabet="DNA"):
     """
-    Return the reverse complement of a DNA sequence.
+    Return the reverse complement of a DNA or RNA sequence.
     """
 
-    complement = {
-        "A": "T",
-        "T": "A",
-        "C": "G",
-        "G": "C",
-        "N": "N"
-    }
+    alphabet = alphabet.upper()
 
-    try:
-        return "".join(
-            complement[base]
+    if alphabet == "RNA":
+        bases, complements = "ACGUN", "UGCAN"
+
+    else:
+        bases, complements = "ACGTN", "TGCAN"
+
+    if set(sequence) - set(bases):
+
+        invalid = next(
+            base
             for base in reversed(sequence)
+            if base not in bases
         )
 
-    except KeyError as e:
+        name = "RNA" if alphabet == "RNA" else "DNA"
+
         raise ValueError(
-            f"Invalid DNA character: {e.args[0]}"
+            f"Invalid {name} character: {invalid}"
         )
+
+    return sequence.translate(
+        str.maketrans(bases, complements)
+    )[::-1]
 
 
 def check_for_gaps(sequence, name="sequence"):
